@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Katalog | Netfly Explorer{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10">
+    <!-- Header -->
+    <section class="mb-6 animate-enter">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Katalog</h1>
+        <p class="mt-1 text-sm text-[#B3B3B3]">
+            Jelajahi ribuan koleksi film dan serial TV berdasarkan kategori, tahun, atau rating.
+        </p>
+    </section>
+
+    {% if not db_connected %}
+    <div class="py-12 px-4 text-center max-w-md mx-auto border border-white/10 rounded-md bg-[#1C1C1F]" role="alert">
+        <svg class="w-8 h-8 mx-auto text-[#B3B3B3]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <p class="mt-3 text-sm font-medium text-white">Koneksi ke database lokal terputus.</p>
+        <p class="mt-1 text-xs text-[#B3B3B3]">{{ db_error }}</p>
+    </div>
+    {% else %}
+
+    <!-- Unified Filter Bar (Compact Android Toggle + Desktop Single Row) -->
+    {% set active_filter_count = (1 if content_type else 0) + (1 if release_year else 0) + (1 if genre else 0) %}
+    <form id="catalog-filter-form" method="get" action="/katalog" class="mb-5 space-y-2.5 md:space-y-0 md:flex md:flex-wrap lg:flex-nowrap md:items-center md:gap-2.5">
+        <div class="flex items-center gap-2 md:flex-1 md:min-w-[220px] min-w-0">
+            <div class="relative flex-1 min-w-0">
+                <label for="q" class="sr-only">Cari judul film atau serial</label>
+                <svg class="w-4 h-4 text-[#B3B3B3] absolute left-3 top-3.5 md:top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input
+                    id="q"
+                    name="q"
+                    type="search"
+                    enterkeyhint="search"
+                    value="{{ query }}"
+                    placeholder="Cari judul film atau serial..."
+                    class="w-full h-11 md:h-9 pl-9 pr-3 rounded-md border border-[#6E6E77] bg-[#1C1C1F] text-sm text-white placeholder:text-[#B3B3B3] focus:border-white transition-colors"
+                />
+            </div>
+
+            <button
+                id="mobile-filter-toggle"
+                type="button"
+                aria-expanded="{{ 'true' if active_filter_count > 0 else 'false' }}"
+                aria-controls="filter-fields"
+                class="md:hidden shrink-0 inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-md border {{ 'border-[#E50914] bg-[#E50914]/15 text-white' if active_filter_count > 0 else 'border-[#6E6E77] bg-[#1C1C1F] text-[#E5E5E5]' }} text-xs font-medium"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                </svg>
+                <span>Filter{% if active_filter_count > 0 %} ({{ active_filter_count }}){% endif %}</span>
+            </button>
+
+            <button
+                type="submit"
+                class="filter-submit-btn md:hidden shrink-0 h-11 px-4 rounded-md bg-[#E50914] hover:bg-[#C80812] disabled:opacity-60 text-white text-sm font-semibold"
+            >
+                Cari
+            </button>
+        </div>
+
+        <div id="filter-fields" class="{{ 'grid' if active_filter_count > 0 else 'hidden' }} grid-cols-2 gap-2.5 md:flex md:items-center md:gap-2.5">
+            <div>
+                <label for="type" class="sr-only">Filter tipe konten</label>
+                <select
+                    id="type"
+                    name="type"
+                    class="w-full md:w-32 h-11 md:h-9 px-3 rounded-md border border-[#6E6E77] bg-[#1C1C1F] text-sm text-white focus:border-white transition-colors"
+                >
+                    <option value="" {{ 'selected' if not content_type else '' }}>Semua Tipe</option>
+                    <option value="Movie" {{ 'selected' if content_type == 'Movie' else '' }}>Movie</option>
+                    <option value="TV Show" {{ 'selected' if content_type == 'TV Show' else '' }}>TV Show</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="year" class="sr-only">Filter tahun rilis</label>
+                <select
+                    id="year"
+                    name="year"
+                    class="w-full md:w-36 h-11 md:h-9 px-3 rounded-md border border-[#6E6E77] bg-[#1C1C1F] text-sm text-white focus:border-white transition-colors"
+                >
+                    <option value="">Semua Tahun</option>
+                    {% for y in years %}
+                    <option value="{{ y }}" {{ 'selected' if release_year == y|string else '' }}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-span-2 md:col-span-1">
+                <label for="genre" class="sr-only">Filter genre</label>
+                <select
+                    id="genre"
+                    name="genre"
+                    class="w-full md:w-44 h-11 md:h-9 px-3 rounded-md border border-[#6E6E77] bg-[#1C1C1F] text-sm text-white focus:border-white transition-colors"
+                >
+                    <option value="">Semua Genre</option>
+                    {% for g in genres_list %}
+                    <option value="{{ g }}" {{ 'selected' if genre == g else '' }}>{{ g }}</option>
+                    {% endfor %}
+                    {% if genre and genre not in genres_list %}
+                    <option value="{{ genre }}" selected>{{ genre }}</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div class="col-span-2 flex items-center gap-2 md:shrink-0">
+                <button
+                    type="submit"
+                    class="filter-submit-btn smooth-btn btn-sheen flex-1 md:flex-initial h-11 md:h-9 px-4 rounded-md bg-[#E50914] hover:bg-[#C80812] disabled:opacity-60 text-white text-sm font-semibold"
+                >
+                    Terapkan
+                </button>
+                {% if query or content_type or release_year or genre %}
+                <a
+                    href="/katalog"
+                    class="smooth-btn inline-flex items-center justify-center h-11 md:h-9 px-3.5 rounded-md border border-[#6E6E77] bg-[#1C1C1F] hover:bg-white/10 text-white text-sm font-medium"
+                >
+                    Reset
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+
+    {% if result.total_items == 0 and not query and not content_type and not release_year and not genre %}
+    <!-- Clean Centered Empty State -->
+    <div class="py-14 px-4 text-center max-w-lg mx-auto border border-white/10 rounded-md bg-[#1C1C1F]">
+        <svg class="w-8 h-8 mx-auto text-[#B3B3B3]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+        </svg>
+        <p class="mt-3 text-sm text-[#B3B3B3]">
+            Belum ada data film atau serial TV yang tersedia di database.
+        </p>
+        <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2">
+            <code id="import-cmd-kat" class="bg-black border border-white/15 text-[#E5E5E5] rounded-md px-3.5 py-2 font-mono text-xs">
+                python data/import_data.py
+            </code>
+            <button type="button"
+                    data-copy-target="import-cmd-kat"
+                    class="copy-cmd-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] sm:h-8 px-3.5 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white transition-colors">
+                Salin
+            </button>
+        </div>
+    </div>
+    {% else %}
+
+    <!-- Catalog Data View -->
+    <section class="animate-enter-delay bg-[#1C1C1F] border border-white/10 rounded-md overflow-hidden">
+        {% if result.rows %}
+        <!-- Mobile Stacked List (< md) -->
+        <ul class="divide-y divide-white/10 md:hidden">
+            {% for item in result.rows %}
+            <li class="stagger-item p-4 hover:bg-white/5 transition-colors" style="--stagger: {{ loop.index0 }}">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <a href="/detail/{{ item.show_id }}{% if current_query_string %}?back={{ current_query_string | urlencode }}{% endif %}"
+                           class="block text-sm font-semibold text-white hover:text-[#E50914] transition-colors">
+                            {{ item.title or '-' }}
+                        </a>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#B3B3B3]">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md border border-white/15 font-medium text-white bg-[#242429]">
+                                {{ item.type or '-' }}
+                            </span>
+                            <span class="tabular-nums">{{ item.release_year or '-' }}</span>
+                            <span>&bull;</span>
+                            <span>{{ item.rating or 'N/A' }}</span>
+                        </div>
+                    </div>
+                    <a href="/detail/{{ item.show_id }}{% if current_query_string %}?back={{ current_query_string | urlencode }}{% endif %}"
+                       class="shrink-0 inline-flex items-center justify-center min-h-[44px] px-3 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white transition-colors">
+                        Detail
+                    </a>
+                </div>
+                <p class="mt-2 text-xs text-[#B3B3B3] truncate">{{ item.country or '-' }} &bull; {{ item.listed_in or '-' }}</p>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <!-- Desktop Table (>= md) -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-[#242429] border-b border-white/10">
+                    <tr>
+                        <th scope="col" class="px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Judul</th>
+                        <th scope="col" class="px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Tipe</th>
+                        <th scope="col" class="px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Negara</th>
+                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Tahun</th>
+                        <th scope="col" class="px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Rating</th>
+                        <th scope="col" class="px-4 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Genre</th>
+                        <th scope="col" class="px-4 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-[#E5E5E5]">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                    {% for item in result.rows %}
+                    <tr class="catalog-row stagger-item hover:bg-white/5 transition-colors" style="--stagger: {{ loop.index0 }}">
+                        <td class="px-4 py-3.5 font-medium text-white max-w-xs">
+                            <a href="/detail/{{ item.show_id }}{% if current_query_string %}?back={{ current_query_string | urlencode }}{% endif %}" class="hover:text-[#E50914] transition-colors">
+                                {{ item.title or '-' }}
+                            </a>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium {{ 'border-[#E50914]/60 bg-[#E50914]/15 text-white' if item.type == 'Movie' else 'border-white/15 bg-[#242429] text-[#E5E5E5]' }}">
+                                {{ item.type or '-' }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3.5 text-[#B3B3B3] max-w-[180px] truncate" title="{{ item.country or '-' }}">
+                            {{ item.country or '-' }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right tabular-nums text-white">
+                            {{ item.release_year or '-' }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-xs text-[#E5E5E5]">
+                            {{ item.rating or 'N/A' }}
+                        </td>
+                        <td class="px-4 py-3.5 text-[#B3B3B3] max-w-xs truncate" title="{{ item.listed_in or '-' }}">
+                            {{ item.listed_in or '-' }}
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                            <a
+                                href="/detail/{{ item.show_id }}{% if current_query_string %}?back={{ current_query_string | urlencode }}{% endif %}"
+                                class="smooth-btn inline-flex items-center h-7 px-2.5 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-[#E50914] hover:border-[#E50914] text-xs font-medium text-white"
+                            >
+                                Detail
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="px-4 py-14 text-center">
+            <p class="text-sm text-[#B3B3B3]">
+                Tidak ditemukan judul yang cocok dengan kata kunci atau filter yang dipilih.
+            </p>
+            <a href="/katalog"
+               class="mt-3 inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] sm:h-8 px-3.5 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white transition-colors">
+                Reset filter
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Pagination Bar -->
+        <div class="px-4 py-3 border-t border-white/10 bg-[#18181B] flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-[#B3B3B3] tabular-nums">
+                {% if result.total_items > 0 %}
+                Menampilkan <span class="font-medium text-white">{{ result.start_index }}&ndash;{{ result.end_index }}</span>
+                dari <span class="font-medium text-white">{{ "{:,}".format(result.total_items).replace(",", ".") }}</span> judul
+                {% else %}
+                0 hasil ditemukan
+                {% endif %}
+            </div>
+
+            {% if result.total_pages > 1 %}
+            <nav class="flex flex-wrap items-center gap-1.5" aria-label="Navigasi Halaman Katalog">
+                {% if result.current_page > 1 %}
+                <a href="{{ url_for('katalog', q=query or None, type=content_type or None, year=release_year or None, genre=genre or None, page=result.current_page - 1) }}"
+                   class="smooth-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] sm:h-8 px-3 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white">
+                    Sebelumnya
+                </a>
+                {% endif %}
+
+                {% for p in page_numbers %}
+                <a href="{{ url_for('katalog', q=query or None, type=content_type or None, year=release_year or None, genre=genre or None, page=p) }}"
+                   aria-current="{{ 'page' if p == result.current_page else 'false' }}"
+                   class="smooth-btn inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] sm:h-8 px-2 rounded-md text-xs font-medium tabular-nums {{ 'bg-[#E50914] text-white' if p == result.current_page else 'border border-[#6E6E77] bg-[#242429] text-[#E5E5E5] hover:bg-white/10' }}">
+                    {{ p }}
+                </a>
+                {% endfor %}
+
+                {% if result.current_page < result.total_pages %}
+                <a href="{{ url_for('katalog', q=query or None, type=content_type or None, year=release_year or None, genre=genre or None, page=result.current_page + 1) }}"
+                   class="smooth-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] sm:h-8 px-3 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white">
+                    Berikutnya
+                </a>
+                {% endif %}
+            </nav>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const filterForm = document.getElementById('catalog-filter-form');
+    const submitBtns = document.querySelectorAll('.filter-submit-btn');
+    if (filterForm && submitBtns.length) {
+        filterForm.addEventListener('submit', () => {
+            submitBtns.forEach((btn) => {
+                btn.disabled = true;
+                btn.textContent = 'Memuat...';
+            });
+        });
+    }
+
+    const toggleFilterBtn = document.getElementById('mobile-filter-toggle');
+    const filterFields = document.getElementById('filter-fields');
+    if (toggleFilterBtn && filterFields) {
+        toggleFilterBtn.addEventListener('click', () => {
+            const isHidden = filterFields.classList.contains('hidden');
+            filterFields.classList.toggle('hidden', !isHidden);
+            filterFields.classList.toggle('grid', isHidden);
+            toggleFilterBtn.setAttribute('aria-expanded', String(isHidden));
+        });
+    }
+
+    document.querySelectorAll('.copy-cmd-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const target = document.getElementById(btn.dataset.copyTarget);
+            if (!target || !navigator.clipboard) return;
+            try {
+                await navigator.clipboard.writeText(target.textContent.trim());
+                const prev = btn.textContent;
+                btn.textContent = 'Tersalin';
+                setTimeout(() => { btn.textContent = prev; }, 1600);
+            } catch (_) {}
+        });
+    });
+</script>
+{% endblock %}

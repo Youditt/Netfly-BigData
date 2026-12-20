@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.vercel
+.antislop-pixel/
+*.log
+~$*
+.DS_Store
+
+# Simpan skill, dataset mentah, dan dokumen laporan di lokal saja (tidak perlu di-push ke GitHub)
+.agents/
+AGENTS.md
+data/
+docs/
+web/DESIGN.md

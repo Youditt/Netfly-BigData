@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#141414" />
+    <title>{% block title %}Netfly Explorer{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html {
+            color-scheme: dark;
+            scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
+        }
+        a, button, select, input {
+            touch-action: manipulation;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        a[href], button, summary, select, label[for],
+        [role="button"], [role="link"], [role="tab"],
+        input[type="submit"], input[type="button"], input[type="reset"] {
+            cursor: pointer;
+        }
+        :disabled, [aria-disabled="true"] {
+            cursor: not-allowed;
+        }
+        :focus-visible {
+            outline: 2px solid #FFFFFF;
+            outline-offset: 2px;
+        }
+        footer :focus-visible {
+            outline: 2px solid #18181B;
+            outline-offset: 2px;
+        }
+        select option {
+            background-color: #1C1C1F;
+            color: #FFFFFF;
+        }
+        .skip-link {
+            position: absolute;
+            top: -48px;
+            left: 16px;
+            background: #E50914;
+            color: #FFFFFF;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 60;
+        }
+        .skip-link:focus {
+            top: 12px;
+        }
+        @keyframes netflyFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-enter {
+            animation: netflyFadeIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .animate-enter-delay {
+            animation: netflyFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+        }
+        .reveal-section {
+            animation: netflyFadeIn 540ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+        }
+        .stagger-item {
+            animation: netflyFadeIn 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stagger, 0) * 50ms + 100ms) both;
+        }
+        .nav-link {
+            position: relative;
+        }
+        .nav-link::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -2px;
+            height: 2px;
+            background: #E50914;
+            transform: scaleX(0);
+            transform-origin: center;
+            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .nav-link:hover::after,
+        .nav-link[aria-current="page"]::after {
+            transform: scaleX(1);
+        }
+        .smooth-btn {
+            position: relative;
+            overflow: hidden;
+            transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .smooth-btn:hover {
+            transform: translateY(-2px);
+        }
+        .smooth-btn:active {
+            transform: scale(0.97);
+        }
+        .btn-sheen::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+            transform: translateX(-120%);
+            transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .btn-sheen:hover::after {
+            transform: translateX(120%);
+        }
+        .smooth-card {
+            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .smooth-card:hover {
+            transform: translateY(-2px);
+        }
+        .catalog-row {
+            transition: background-color 180ms ease;
+        }
+        .catalog-row:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+        .menu-bars {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 4px;
+            width: 16px;
+            height: 14px;
+        }
+        .menu-bars span {
+            display: block;
+            height: 1.75px;
+            border-radius: 999px;
+            background-color: #FFFFFF;
+            transform-origin: center;
+            transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                        width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 180ms ease;
+        }
+        .menu-bars span:nth-child(1) {
+            width: 16px;
+        }
+        .menu-bars span:nth-child(2) {
+            width: 10px;
+            background-color: #E50914;
+        }
+        .menu-bars span:nth-child(3) {
+            width: 13px;
+        }
+        #mobile-menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(1) {
+            transform: translateY(5.75px) rotate(45deg);
+        }
+        #mobile-menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0);
+        }
+        #mobile-menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(3) {
+            width: 16px;
+            transform: translateY(-5.75px) rotate(-45deg);
+        }
+        .mobile-drawer {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            visibility: hidden;
+            border-top: 1px solid transparent;
+            transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 220ms ease,
+                        visibility 280ms ease,
+                        border-color 220ms ease;
+        }
+        .mobile-drawer.is-open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            visibility: visible;
+            border-top-color: rgba(255, 255, 255, 0.1);
+        }
+        .mobile-drawer-inner {
+            overflow: hidden;
+            transform: translateY(-6px);
+            transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .mobile-drawer.is-open .mobile-drawer-inner {
+            transform: translateY(0);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+            .animate-enter, .animate-enter-delay, .reveal-section, .stagger-item {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .smooth-btn:hover, .smooth-btn:active, .smooth-card:hover {
+                transform: none !important;
+            }
+            .btn-sheen::after {
+                display: none !important;
+            }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-[#141414] text-white font-sans antialiased min-h-screen flex flex-col selection:bg-[#E50914] selection:text-white">
+    <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
+
+    <!-- Top Navigation (Compact Mobile Header + Desktop Inline Nav) -->
+    <header class="sticky top-0 z-40 bg-[#141414]/95 backdrop-blur border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-14 sm:h-[60px] gap-4">
+                <div class="flex items-center gap-6 lg:gap-8 min-w-0">
+                    <a href="/" class="inline-flex items-center min-h-[44px] sm:min-h-0 text-[#E50914] font-extrabold text-lg sm:text-xl tracking-tight shrink-0">
+                        NETFLY
+                    </a>
+
+                    <nav class="hidden sm:flex items-center gap-5 lg:gap-6" aria-label="Navigasi Utama">
+                        <a href="/"
+                           aria-current="{{ 'page' if active_page == 'dashboard' else 'false' }}"
+                           class="nav-link inline-flex items-center py-1 whitespace-nowrap text-sm font-medium transition-colors {{ 'text-white font-semibold' if active_page == 'dashboard' else 'text-[#B3B3B3] hover:text-white' }}">
+                            Dashboard
+                        </a>
+                        <a href="/katalog"
+                           aria-current="{{ 'page' if active_page == 'katalog' else 'false' }}"
+                           class="nav-link inline-flex items-center py-1 whitespace-nowrap text-sm font-medium transition-colors {{ 'text-white font-semibold' if active_page == 'katalog' else 'text-[#B3B3B3] hover:text-white' }}">
+                            Katalog
+                        </a>
+                        <a href="/katalog?type=Movie"
+                           aria-current="{{ 'page' if active_page == 'movies' else 'false' }}"
+                           class="nav-link inline-flex items-center py-1 whitespace-nowrap text-sm font-medium transition-colors {{ 'text-white font-semibold' if active_page == 'movies' else 'text-[#B3B3B3] hover:text-white' }}">
+                            Movies
+                        </a>
+                        <a href="/katalog?type=TV+Show"
+                           aria-current="{{ 'page' if active_page == 'tv' else 'false' }}"
+                           class="nav-link inline-flex items-center py-1 whitespace-nowrap text-sm font-medium transition-colors {{ 'text-white font-semibold' if active_page == 'tv' else 'text-[#B3B3B3] hover:text-white' }}">
+                            TV Shows
+                        </a>
+                    </nav>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="/katalog#q"
+                       aria-label="Cari judul di katalog"
+                       class="inline-flex items-center justify-center w-11 h-11 sm:w-9 sm:h-9 rounded-md text-[#B3B3B3] hover:text-white hover:bg-white/10 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                        </svg>
+                    </a>
+                    <button
+                        id="mobile-menu-toggle"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="mobile-nav-drawer"
+                        aria-label="Buka menu navigasi"
+                        class="sm:hidden inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/15 bg-[#1C1C1F] hover:border-white/35 text-white transition-colors"
+                    >
+                        <span class="menu-bars" aria-hidden="true">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Web Dropdown Navigation (< sm) -->
+        <div class="sm:hidden">
+            <nav id="mobile-nav-drawer" class="mobile-drawer bg-[#141414]" aria-label="Navigasi Mobile" aria-hidden="true">
+                <div class="mobile-drawer-inner">
+                    <div class="max-w-6xl mx-auto px-4 py-2 flex flex-col divide-y divide-white/5">
+                        <a href="/"
+                           aria-current="{{ 'page' if active_page == 'dashboard' else 'false' }}"
+                           class="flex items-center justify-between min-h-[44px] text-sm {{ 'text-white font-semibold' if active_page == 'dashboard' else 'text-[#B3B3B3] hover:text-white' }}">
+                            <span>Dashboard</span>
+                            {% if active_page == 'dashboard' %}<span class="w-1.5 h-1.5 rounded-full bg-[#E50914]" aria-hidden="true"></span>{% endif %}
+                        </a>
+                        <a href="/katalog"
+                           aria-current="{{ 'page' if active_page == 'katalog' else 'false' }}"
+                           class="flex items-center justify-between min-h-[44px] text-sm {{ 'text-white font-semibold' if active_page == 'katalog' else 'text-[#B3B3B3] hover:text-white' }}">
+                            <span>Katalog</span>
+                            {% if active_page == 'katalog' %}<span class="w-1.5 h-1.5 rounded-full bg-[#E50914]" aria-hidden="true"></span>{% endif %}
+                        </a>
+                        <a href="/katalog?type=Movie"
+                           aria-current="{{ 'page' if active_page == 'movies' else 'false' }}"
+                           class="flex items-center justify-between min-h-[44px] text-sm {{ 'text-white font-semibold' if active_page == 'movies' else 'text-[#B3B3B3] hover:text-white' }}">
+                            <span>Movies</span>
+                            {% if active_page == 'movies' %}<span class="w-1.5 h-1.5 rounded-full bg-[#E50914]" aria-hidden="true"></span>{% endif %}
+                        </a>
+                        <a href="/katalog?type=TV+Show"
+                           aria-current="{{ 'page' if active_page == 'tv' else 'false' }}"
+                           class="flex items-center justify-between min-h-[44px] text-sm {{ 'text-white font-semibold' if active_page == 'tv' else 'text-[#B3B3B3] hover:text-white' }}">
+                            <span>TV Shows</span>
+                            {% if active_page == 'tv' %}<span class="w-1.5 h-1.5 rounded-full bg-[#E50914]" aria-hidden="true"></span>{% endif %}
+                        </a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" tabindex="-1" class="flex-1 w-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Signature White Footer (High Contrast) -->
+    <footer class="bg-white text-[#52525B] border-t border-zinc-200 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-200">
+                <a href="/" class="inline-flex items-center min-h-[44px] sm:min-h-0 text-[#E50914] font-extrabold text-lg tracking-tight w-fit">
+                    NETFLY
+                </a>
+                <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium" aria-label="Navigasi Footer">
+                    <a href="/" class="hover:text-[#09090B] transition-colors py-1">Dashboard</a>
+                    <a href="/katalog" class="hover:text-[#09090B] transition-colors py-1">Katalog Lengkap</a>
+                    <a href="/katalog?type=Movie" class="hover:text-[#09090B] transition-colors py-1">Film (Movie)</a>
+                    <a href="/katalog?type=TV+Show" class="hover:text-[#09090B] transition-colors py-1">Serial (TV Show)</a>
+                    <a href="/api/health" class="hover:text-[#09090B] transition-colors py-1">Status Koneksi</a>
+                </nav>
+            </div>
+
+            <div class="pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#52525B]">
+                <p>{{ project_title }}</p>
+                <span class="font-mono text-[11px] text-[#52525B]">{{ mongo_db_name }}.{{ mongo_collection_name }}</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const mobileMenuBtn = document.getElementById('mobile-menu-toggle');
+        const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
+        if (mobileMenuBtn && mobileNavDrawer) {
+            mobileMenuBtn.addEventListener('click', () => {
+                const willOpen = !mobileNavDrawer.classList.contains('is-open');
+                mobileNavDrawer.classList.toggle('is-open', willOpen);
+                mobileNavDrawer.setAttribute('aria-hidden', String(!willOpen));
+                mobileMenuBtn.setAttribute('aria-expanded', String(willOpen));
+                mobileMenuBtn.setAttribute('aria-label', willOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+            });
+        }
+
+        // Prefetch internal pages on hover/touch for near-instant navigation.
+        (() => {
+            if (navigator.connection && navigator.connection.saveData) return;
+            const prefetched = new Set();
+            function prefetchLink(target) {
+                const link = target && target.closest ? target.closest('a[href^="/"]') : null;
+                if (!link) return;
+                const href = link.getAttribute('href');
+                if (!href || href.startsWith('/api/') || prefetched.has(href)) return;
+                prefetched.add(href);
+                const hint = document.createElement('link');
+                hint.rel = 'prefetch';
+                hint.as = 'document';
+                hint.href = href;
+                document.head.appendChild(hint);
+            }
+            document.addEventListener('pointerenter', (e) => prefetchLink(e.target), true);
+            document.addEventListener('touchstart', (e) => prefetchLink(e.target), { passive: true, capture: true });
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

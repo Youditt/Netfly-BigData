@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Netfly Explorer{% endblock %}
+
+{% block content %}
+<!-- Hero Banner (Atmospheric Cinema Canvas) -->
+<section class="relative overflow-hidden border-b border-white/10" style="background: radial-gradient(circle at 78% 24%, rgba(229, 9, 20, 0.22), transparent 46%), linear-gradient(180deg, #1A1A1D 0%, #141414 100%);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        {% if db_connected and data and data.has_data and data.featured %}
+        <!-- Real Featured Title Showcase -->
+        <div class="max-w-2xl animate-enter">
+            <p class="text-xs font-semibold uppercase tracking-widest text-[#E5E5E5]">
+                Sorotan Katalog &bull; {{ data.featured.type }} &bull; {{ data.featured.release_year }}
+            </p>
+            <h1 class="mt-2 text-3xl sm:text-5xl font-bold tracking-tight text-white">
+                {{ data.featured.title }}
+            </h1>
+            <p class="mt-3 text-sm sm:text-base text-[#B3B3B3] leading-relaxed line-clamp-3">
+                {{ data.featured.description }}
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+                <a href="/detail/{{ data.featured.show_id }}"
+                   class="smooth-btn btn-sheen inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-6 rounded-full bg-[#E50914] hover:bg-[#C80812] text-white text-sm font-semibold">
+                    Lihat Detail
+                </a>
+                <a href="/katalog"
+                   class="smooth-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-[40px] px-5 rounded-full border border-[#6E6E77] bg-[#1C1C1F] hover:bg-white/10 text-white text-sm font-medium">
+                    Jelajahi Katalog
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <!-- Honest Project Showcase When Empty or Disconnected -->
+        <div class="max-w-2xl animate-enter">
+            <p class="text-xs font-semibold uppercase tracking-widest text-[#E5E5E5]">
+                Eksplorasi Dataset Global
+            </p>
+            <h1 class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                Analisis Katalog Film &amp; Serial TV Global
+            </h1>
+            <p class="mt-3 text-sm sm:text-base text-[#B3B3B3] leading-relaxed">
+                Pantau proporsi Movie dan TV Show, tren rilisan tahunan, negara kontributor utama, serta sebaran rating penonton dalam satu tampilan.
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+                <a href="/katalog"
+                   class="smooth-btn btn-sheen inline-flex items-center justify-center min-h-[44px] sm:min-h-[40px] px-6 rounded-full bg-[#E50914] hover:bg-[#C80812] text-white text-sm font-semibold">
+                    Jelajahi Katalog
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if db_connected and data and data.has_data %}
+        <!-- Editorial Metric Strip (Borderless Hairline Summary) -->
+        <dl aria-label="Ringkasan Metrik Utama" class="animate-enter-delay mt-9 pt-6 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 lg:gap-0 lg:divide-x lg:divide-white/10">
+            <div class="stagger-item border-l-2 border-[#E50914] pl-3.5 lg:pr-6" style="--stagger: 0">
+                <dt class="text-xs font-medium text-[#B3B3B3]">Total Konten</dt>
+                <dd class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums" data-countup="{{ data.kpis.total_content }}">
+                    {{ "{:,}".format(data.kpis.total_content).replace(",", ".") }}
+                </dd>
+                <dd class="mt-0.5 text-xs text-[#B3B3B3]">Judul tercatat di katalog</dd>
+            </div>
+
+            <div class="stagger-item lg:px-6" style="--stagger: 1">
+                <dt class="text-xs font-medium text-[#B3B3B3]">Total Movie</dt>
+                <dd class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums" data-countup="{{ data.kpis.total_movies }}">
+                    {{ "{:,}".format(data.kpis.total_movies).replace(",", ".") }}
+                </dd>
+                {% set movie_pct = ((data.kpis.total_movies / data.kpis.total_content) * 100) if data.kpis.total_content else 0 %}
+                <dd class="mt-0.5 text-xs text-[#B3B3B3] tabular-nums">{{ "%.1f"|format(movie_pct) }}% dari total katalog</dd>
+            </div>
+
+            <div class="stagger-item lg:px-6" style="--stagger: 2">
+                <dt class="text-xs font-medium text-[#B3B3B3]">Total TV Show</dt>
+                <dd class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums" data-countup="{{ data.kpis.total_tv_shows }}">
+                    {{ "{:,}".format(data.kpis.total_tv_shows).replace(",", ".") }}
+                </dd>
+                {% set tv_pct = ((data.kpis.total_tv_shows / data.kpis.total_content) * 100) if data.kpis.total_content else 0 %}
+                <dd class="mt-0.5 text-xs text-[#B3B3B3] tabular-nums">{{ "%.1f"|format(tv_pct) }}% dari total katalog</dd>
+            </div>
+
+            <div class="stagger-item lg:pl-6" style="--stagger: 3">
+                <dt class="text-xs font-medium text-[#B3B3B3]">Negara Kontributor</dt>
+                <dd class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums" data-countup="{{ data.kpis.total_countries }}">
+                    {{ "{:,}".format(data.kpis.total_countries).replace(",", ".") }}
+                </dd>
+                <dd class="mt-0.5 text-xs text-[#B3B3B3]">Negara produksi unik</dd>
+            </div>
+        </dl>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Main Body Section -->
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 space-y-10">
+    {% if not db_connected %}
+    <div class="py-12 px-4 text-center max-w-md mx-auto border border-white/10 rounded-md bg-[#1C1C1F]" role="alert">
+        <svg class="w-8 h-8 mx-auto text-[#B3B3B3]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <p class="mt-3 text-sm font-medium text-white">Koneksi ke database lokal terputus.</p>
+        <p class="mt-1 text-xs text-[#B3B3B3]">Pastikan layanan MongoDB berjalan di port 27017, lalu muat ulang halaman ini.</p>
+        <p class="mt-2 text-xs text-[#B3B3B3] font-mono">{{ mongo_uri }}</p>
+    </div>
+    {% elif not data.has_data %}
+    <div class="py-14 px-4 text-center max-w-lg mx-auto border border-white/10 rounded-md bg-[#1C1C1F]">
+        <svg class="w-8 h-8 mx-auto text-[#B3B3B3]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+        </svg>
+        <p class="mt-3 text-sm text-[#B3B3B3]">
+            Belum ada data film atau serial TV yang tersedia di database.
+        </p>
+        <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2">
+            <code id="import-cmd-dash" class="bg-black border border-white/15 text-[#E5E5E5] rounded-md px-3.5 py-2 font-mono text-xs">
+                python data/import_data.py
+            </code>
+            <button type="button"
+                    data-copy-target="import-cmd-dash"
+                    class="copy-cmd-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] sm:h-8 px-3.5 rounded-md border border-[#6E6E77] bg-[#242429] hover:bg-white/10 text-xs font-medium text-white transition-colors">
+                Salin
+            </button>
+        </div>
+    </div>
+    {% else %}
+
+    <!-- Category Tabs & Real Genre Pills Strip -->
+    <section aria-label="Filter Cepat Kategori dan Genre" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-6 border-b border-white/10 pb-3">
+            <a href="/katalog" class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 text-sm font-semibold text-white hover:text-[#E50914] transition-colors">
+                Semua Konten
+            </a>
+            <a href="/katalog?type=Movie" class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 text-sm font-medium text-[#B3B3B3] hover:text-white transition-colors">
+                Movies ({{ "{:,}".format(data.kpis.total_movies).replace(",", ".") }})
+            </a>
+            <a href="/katalog?type=TV+Show" class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 text-sm font-medium text-[#B3B3B3] hover:text-white transition-colors">
+                TV Shows ({{ "{:,}".format(data.kpis.total_tv_shows).replace(",", ".") }})
+            </a>
+        </div>
+
+        {% if data.top_genres %}
+        <div class="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+            {% for g in data.top_genres %}
+            <a href="{{ url_for('katalog', genre=g.name) }}"
+               class="smooth-btn stagger-item shrink-0 inline-flex items-center min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full text-xs font-medium {{ 'bg-[#E50914] hover:bg-[#C80812] text-white' if loop.first else 'bg-[#242429] border border-[#6E6E77] hover:border-white text-[#E5E5E5] hover:text-white' }}"
+               style="--stagger: {{ loop.index0 }}">
+                {{ g.name }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- 4 Analytics Charts (8/4 + 6/6) -->
+    <section aria-label="Visualisasi Data" class="reveal-section grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bg-[#1C1C1F] border border-white/10 rounded-md p-5">
+            <div class="mb-4">
+                <h2 class="text-sm font-semibold text-white">Bagaimana tren jumlah rilisan dalam 15 tahun terakhir?</h2>
+                <p class="text-xs text-[#B3B3B3] mt-0.5">Perbandingan total rilisan tahunan antara Movie dan TV Show</p>
+            </div>
+            <div class="relative h-64 sm:h-72">
+                <canvas id="trendChart" aria-label="Grafik tren rilisan per tahun" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-[#1C1C1F] border border-white/10 rounded-md p-5">
+            <div class="mb-4">
+                <h2 class="text-sm font-semibold text-white">Proporsi Movie vs TV Show</h2>
+                <p class="text-xs text-[#B3B3B3] mt-0.5">Komposisi tipe tayangan dalam katalog</p>
+            </div>
+            <div class="relative h-64 sm:h-72 flex items-center justify-center">
+                <canvas id="typeChart" aria-label="Grafik perbandingan Movie dan TV Show" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-[#1C1C1F] border border-white/10 rounded-md p-5">
+            <div class="mb-4">
+                <h2 class="text-sm font-semibold text-white">Lima negara kontributor produksi terbanyak</h2>
+                <p class="text-xs text-[#B3B3B3] mt-0.5">Akumulasi jumlah judul berdasarkan negara produksi</p>
+            </div>
+            <div class="relative h-64">
+                <canvas id="countryChart" aria-label="Grafik lima negara kontributor terbanyak" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-[#1C1C1F] border border-white/10 rounded-md p-5">
+            <div class="mb-4">
+                <h2 class="text-sm font-semibold text-white">Sebaran klasifikasi rating penonton</h2>
+                <p class="text-xs text-[#B3B3B3] mt-0.5">Distribusi batas usia (TV-MA, TV-14, PG-13, dan lainnya)</p>
+            </div>
+            <div class="relative h-64">
+                <canvas id="ratingChart" aria-label="Grafik distribusi rating penonton" role="img"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Real Catalog Preview Rows (Movies & TV Shows) -->
+    {% if data.recent_movies %}
+    <section aria-label="Rilisan Film Terbaru" class="reveal-section">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold text-white">Rilisan Movie Terbaru</h2>
+            <a href="/katalog?type=Movie" class="text-xs font-medium text-[#B3B3B3] hover:text-white transition-colors py-1">
+                Lihat semua
+            </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {% for item in data.recent_movies %}
+            <a href="/detail/{{ item.show_id }}"
+               class="smooth-card stagger-item group bg-[#1C1C1F] border border-white/10 hover:border-[#E50914] hover:bg-[#242429] rounded-md p-4 flex flex-col justify-between"
+               style="--stagger: {{ loop.index0 }}">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-[#B3B3B3]">
+                        <span class="tabular-nums">{{ item.release_year or '-' }}</span>
+                        <span>{{ item.rating or 'N/A' }}</span>
+                    </div>
+                    <h3 class="mt-2 text-sm font-semibold text-white group-hover:text-[#E50914] transition-colors line-clamp-2">
+                        {{ item.title }}
+                    </h3>
+                </div>
+                <p class="mt-3 text-xs text-[#B3B3B3] truncate">{{ item.listed_in or '-' }}</p>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if data.recent_tv_shows %}
+    <section aria-label="Rilisan TV Show Terbaru" class="reveal-section">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-semibold text-white">Rilisan TV Show Terbaru</h2>
+            <a href="/katalog?type=TV+Show" class="text-xs font-medium text-[#B3B3B3] hover:text-white transition-colors py-1">
+                Lihat semua
+            </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {% for item in data.recent_tv_shows %}
+            <a href="/detail/{{ item.show_id }}"
+               class="smooth-card stagger-item group bg-[#1C1C1F] border border-white/10 hover:border-[#E50914] hover:bg-[#242429] rounded-md p-4 flex flex-col justify-between"
+               style="--stagger: {{ loop.index0 }}">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-[#B3B3B3]">
+                        <span class="tabular-nums">{{ item.release_year or '-' }}</span>
+                        <span>{{ item.duration or '-' }}</span>
+                    </div>
+                    <h3 class="mt-2 text-sm font-semibold text-white group-hover:text-[#E50914] transition-colors line-clamp-2">
+                        {{ item.title }}
+                    </h3>
+                </div>
+                <p class="mt-3 text-xs text-[#B3B3B3] truncate">{{ item.listed_in or '-' }}</p>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll('.copy-cmd-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const target = document.getElementById(btn.dataset.copyTarget);
+            if (!target || !navigator.clipboard) return;
+            try {
+                await navigator.clipboard.writeText(target.textContent.trim());
+                const prev = btn.textContent;
+                btn.textContent = 'Tersalin';
+                setTimeout(() => { btn.textContent = prev; }, 1600);
+            } catch (_) {}
+        });
+    });
+</script>
+{% if db_connected and data and data.has_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+<script>
+    function initDashboardCharts() {
+        if (window.__netflyChartsReady || typeof Chart === 'undefined') return;
+        window.__netflyChartsReady = true;
+
+        const dashboardData = {{ data | tojson }};
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#B3B3B3';
+        if (reduceMotion) {
+            Chart.defaults.animation.duration = 0;
+            Chart.defaults.transitions.active.animation.duration = 0;
+        }
+
+        // 1. Line Chart: Tren Pertumbuhan Rilisan
+        const totals = dashboardData.release_trend.totals;
+        const maxVal = totals.length ? Math.max(...totals) : 0;
+        const pointColors = totals.map(v => (v === maxVal ? '#FFFFFF' : '#E50914'));
+        const pointRadii = totals.map(v => (v === maxVal ? 4.5 : 2.5));
+
+        new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels: dashboardData.release_trend.years,
+                datasets: [
+                    {
+                        label: 'Total',
+                        data: totals,
+                        borderColor: '#E50914',
+                        backgroundColor: 'rgba(229, 9, 20, 0.14)',
+                        borderWidth: 2.25,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: pointRadii,
+                        pointBackgroundColor: pointColors,
+                        pointBorderColor: '#E50914',
+                        pointBorderWidth: 1.5
+                    },
+                    {
+                        label: 'Movie',
+                        data: dashboardData.release_trend.movies,
+                        borderColor: '#E5E5E5',
+                        borderWidth: 1.5,
+                        borderDash: [4, 4],
+                        fill: false,
+                        tension: 0.3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'TV Show',
+                        data: dashboardData.release_trend.tv_shows,
+                        borderColor: '#71717A',
+                        borderWidth: 1.5,
+                        fill: false,
+                        tension: 0.3,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#E5E5E5', padding: 14, boxWidth: 10, usePointStyle: true }
+                    },
+                    tooltip: {
+                        backgroundColor: '#141414',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: 'rgba(255,255,255,0.15)' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.08)' },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+
+        // 2. Doughnut Chart: Movie vs TV Show
+        const typeCounts = dashboardData.type_distribution.counts;
+        const totalType = typeCounts.reduce((a, b) => a + b, 0);
+        new Chart(document.getElementById('typeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: dashboardData.type_distribution.labels,
+                datasets: [{
+                    data: typeCounts,
+                    backgroundColor: ['#E50914', '#E5E5E5'],
+                    borderColor: '#1C1C1F',
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#E5E5E5', padding: 16, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded' }
+                    },
+                    tooltip: {
+                        backgroundColor: '#141414',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 6,
+                        callbacks: {
+                            label: (ctx) => {
+                                const val = ctx.parsed || 0;
+                                const pct = totalType ? ((val / totalType) * 100).toFixed(1) : 0;
+                                return ` ${ctx.label}: ${val.toLocaleString('id-ID')} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Horizontal Bar Chart: Top 5 Negara
+        new Chart(document.getElementById('countryChart'), {
+            type: 'bar',
+            data: {
+                labels: dashboardData.top_countries.labels,
+                datasets: [{
+                    label: 'Jumlah Konten',
+                    data: dashboardData.top_countries.counts,
+                    backgroundColor: ['#E50914', '#E5E5E5', '#B3B3B3', '#8A8A93', '#71717A'],
+                    borderRadius: 4,
+                    barThickness: 22
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reduceMotion ? false : {
+                    delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 65 : 0)
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#141414',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.08)' },
+                        border: { display: false }
+                    },
+                    y: {
+                        grid: { display: false },
+                        border: { color: 'rgba(255,255,255,0.15)' }
+                    }
+                }
+            }
+        });
+
+        // 4. Bar Chart: Distribusi Rating
+        new Chart(document.getElementById('ratingChart'), {
+            type: 'bar',
+            data: {
+                labels: dashboardData.rating_distribution.labels,
+                datasets: [{
+                    label: 'Jumlah Konten',
+                    data: dashboardData.rating_distribution.counts,
+                    backgroundColor: '#E5E5E5',
+                    hoverBackgroundColor: '#E50914',
+                    borderRadius: 4,
+                    maxBarThickness: 28
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reduceMotion ? false : {
+                    delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 55 : 0)
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#141414',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: 'rgba(255,255,255,0.15)' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.08)' },
+                        border: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    function runKpiCountUp() {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) return;
+
+        document.querySelectorAll('[data-countup]').forEach((el) => {
+            if (el.dataset.counted === '1') return;
+            el.dataset.counted = '1';
+            const target = parseInt(el.dataset.countup, 10);
+            if (!Number.isFinite(target) || target <= 0) return;
+
+            const duration = 850;
+            const start = performance.now();
+            const formatNum = (val) => Math.round(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+            el.textContent = '0';
+            function tick(now) {
+                const progress = Math.min((now - start) / duration, 1);
+                const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+                el.textContent = formatNum(target * eased);
+                if (progress < 1) {
+                    requestAnimationFrame(tick);
+                }
+            }
+            requestAnimationFrame(tick);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', runKpiCountUp);
+    } else {
+        runKpiCountUp();
+    }
+
+    window.addEventListener('DOMContentLoaded', initDashboardCharts);
+    window.addEventListener('load', initDashboardCharts);
+</script>
+{% endif %}
+{% endblock %}

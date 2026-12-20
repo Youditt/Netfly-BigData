@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}404 | Netfly Explorer{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-16 px-4 text-center">
+    <p class="font-mono text-xs text-[#B3B3B3]">404</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-white">Konten tidak ditemukan</h1>
+    <p class="mt-1.5 text-sm text-[#B3B3B3]">
+        Dokumen yang diminta tidak tersedia di katalog.
+    </p>
+    <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+        <a href="/katalog" class="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] sm:h-9 px-4 rounded-md bg-[#E50914] hover:bg-[#C80812] text-white text-sm font-semibold transition-colors">
+            Kembali ke Katalog
+        </a>
+        <a href="/" class="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] sm:h-9 px-4 rounded-md border border-[#6E6E77] bg-[#1C1C1F] hover:bg-white/10 text-sm font-medium text-white transition-colors">
+            Ke Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
